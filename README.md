@@ -1,14 +1,20 @@
-# KapiKluska — generator filmu
+# KapiKluska — generator filmu prezentacyjnego
 
-Repozytorium automatycznie renderuje prezentację produktu KapiKluska w MP4 Full HD (1920×1080), z polskim lektorem eSpeak NG, napisami SRT i oprawą graficzną.
+Repozytorium buduje film MP4 Full HD z polskim lektorem Piper, autorskimi infografikami i napisami SRT.
 
-## Uruchomienie
-1. Otwórz zakładkę **Actions**.
-2. Wybierz **Render KapiKluska video**.
-3. Kliknij **Run workflow**.
-4. Po zakończeniu pobierz MP4 z sekcji **Releases** (release otrzymuje tag `video-<numer-run>`).
+## Generowanie
+1. Otwórz **Actions → Render KapiKluska video**.
+2. Wybierz **Run workflow**.
+3. Po zakończeniu pobierz MP4 i SRT z sekcji **Releases** (tag \`video-<numer-run>\`).
 
-Workflow uruchamia się też automatycznie po zmianie plików generatora na gałęzi `main`.
+Workflow uruchamia się również po zmianie generatora na gałęzi \`main\`.
 
-## Ważne
-Film przedstawia funkcje opisane w zatwierdzonym scenariuszu. Nie jest niezależnym audytem aplikacji. Twierdzenia o synchronizacji, pracy offline, trackingu i integracjach wymagają potwierdzenia testami przed wykorzystaniem filmu jako materiału due diligence.
+## Co zmieniono
+- Usunięto eSpeak NG; używany jest polski męski głos Piper \`pl_PL-bass-high\` (model high).
+- Narrację napisano od nowa: krótsze zdania, naturalniejszy szyk, rozwinięte skróty i ostrożniejsze twierdzenia.
+- Zdania są syntetyzowane osobno, a napisy otrzymują czasy na podstawie długości rzeczywistych plików audio.
+- Każdy rozdział ma własną infografikę: magazyn, aplikacja i panel, kanały danych, walidacja, sektory, tracking, synchronizacja i podsumowanie.
+- Napisy są wypalane w MP4 i publikowane osobno jako SRT.
+
+## Uczciwe ograniczenia
+Głos Piper jest syntezą mowy, nie nagraniem profesjonalnego lektora. Wizualizacje są autorskimi infografikami objaśniającymi przepływ pracy — nie są zrzutami ekranu rzeczywistej aplikacji. Film nie stanowi niezależnego audytu funkcji produktu. Funkcje, integracje i zachowanie offline należy potwierdzić testami aplikacji przed prezentacją inwestorom.
