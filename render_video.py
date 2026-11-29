@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """KapiKluska product film: Polish Piper TTS, bespoke logistics visuals, synced captions."""
 from pathlib import Path
-import subprocess, textwrap
+import subprocess, textwrap, shutil
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 W,H=1920,1080
@@ -117,6 +117,29 @@ def end(d):
     rr(d,(1080,330,1530,780),(10,36,53,255),(47,188,198,255),50,4); d.arc((1160,410,1450,700),25,325,fill=(*CYAN,255),width=22); d.arc((1215,465,1395,645),205,145,fill=(241,247,250,255),width=14)
     label(d,(900,810),"JEDEN SYSTEM. WIELE KANAŁÓW DANYCH.",24,CYAN,True)
 DRAW={"warehouse":warehouse,"platform":platform,"inputs":inputs,"validation":validation,"sectors":sectors,"tracking":tracking,"sync":sync,"dashboard":dashboard,"flow":flow,"value":value,"end":end}
+def synthesize_voice(text, wav_path):
+    """Prefer natural Polish neural speech; retain Piper as a reliable fallback."""
+    edge = shutil.which("edge-tts")
+    if edge:
+        mp3_path = wav_path.with_suffix(".mp3")
+        try:
+            subprocess.run([
+                edge, "--voice", "pl-PL-MarekNeural", "--rate=-5%",
+                "--pitch=-1Hz", "--text", text, "--write-media", str(mp3_path)
+            ], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+            run(["ffmpeg", "-y", "-i", str(mp3_path), "-ar", "22050", "-ac", "1",
+                 "-c:a", "pcm_s16le", str(wav_path)])
+            mp3_path.unlink(missing_ok=True)
+            return "Microsoft neural pl-PL-MarekNeural"
+        except (subprocess.CalledProcessError, FileNotFoundError):
+            mp3_path.unlink(missing_ok=True)
+    subprocess.run([
+        "piper", "--model", str(MODEL), "--config", str(CONFIG),
+        "--output_file", str(wav_path), "--length_scale", "1.02",
+        "--noise_scale", "0.58", "--noise_w", "0.68"
+    ], input=text + "\n", text=True, check=True, stdout=subprocess.DEVNULL)
+    return "Piper pl_PL-bass-high fallback"
+
 def duration(path):
     return float(subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration","-of","default=noprint_wrappers=1:nokey=1",str(path)],text=True).strip())
 def stamp(sec):
@@ -129,20 +152,23 @@ def main():
         sentences=[s.strip() for s in narration.split("\n") if s.strip()]; audios=[]; local=0.0
         for j,s in enumerate(sentences,1):
             wav=WORK/f"voice_{i:02d}_{j:02d}.wav"
-            cmd=["piper","--model",str(MODEL),"--config",str(CONFIG),"--output_file",str(wav),"--length_scale","1.04","--noise_scale","0.58","--noise_w","0.72"]
-            subprocess.run(cmd,input=s+"\n",text=True,check=True,stdout=subprocess.DEVNULL)
+            voice_engine = synthesize_voice(s, wav)
             dur=duration(wav); audios.append(wav)
             cues.append(f"{len(cues)+1}\n{stamp(cursor+local)} --> {stamp(cursor+local+dur)}\n"+"\n".join(textwrap.wrap(s,width=66))+"\n")
             local+=dur
             if j<len(sentences):
                 silence=WORK/f"silence_{i:02d}_{j:02d}.wav"
                 run(["ffmpeg","-y","-f","lavfi","-i","anullsrc=r=22050:cl=mono","-t","0.58","-c:a","pcm_s16le",str(silence)])
-                audios.append(silence); local+=0.38
+                audios.append(silence); local+=0.58
         ac=WORK/f"audio_{i:02d}.txt"; ac.write_text("".join(f"file '{a.as_posix()}'\n" for a in audios),encoding="utf-8")
         voice=WORK/f"scene_voice_{i:02d}.wav"; run(["ffmpeg","-y","-f","concat","-safe","0","-i",str(ac),"-c:a","pcm_s16le",str(voice)])
         sec=duration(voice)+1.10; seg=WORK/f"segment_{i:02d}.mp4"
-        vf=("scale=2048:1152,zoompan=z='min(zoom+0.00016,1.065)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=1920x1080:fps=30,"
-            f"fade=t=in:st=0:d=0.35,fade=t=out:st={max(0,sec-0.4):.3f}:d=0.35,format=yuv420p")
+        pan_x = [0.42, 0.58, 0.50, 0.36][(i-1) % 4]
+        pan_y = [0.48, 0.44, 0.55, 0.50][(i-1) % 4]
+        vf=("scale=2048:1152,zoompan=z='min(zoom+0.00020,1.055)':"
+            f"x='(iw-iw/zoom)*{pan_x}':y='(ih-ih/zoom)*{pan_y}':d=1:s=1920x1080:fps=30,"
+            f"eq=contrast=1.045:saturation=1.06:brightness=-0.006,"
+            f"vignette=PI/5,fade=t=in:st=0:d=0.45,fade=t=out:st={max(0,sec-0.5):.3f}:d=0.45,format=yuv420p")
         run(["ffmpeg","-y","-loop","1","-i",str(slide),"-i",str(voice),"-t",f"{sec:.3f}","-vf",vf,"-r","30","-c:v","libx264","-preset","slow","-crf","17","-af","highpass=f=75,lowpass=f=11500,equalizer=f=180:t=q:w=1:g=1.2,equalizer=f=2800:t=q:w=1:g=1.0,acompressor=threshold=-20dB:ratio=2.2:attack=15:release=180,loudnorm=I=-16:TP=-1.5:LRA=9","-c:a","aac","-b:a","192k","-shortest",str(seg)])
         clips.append(seg); cursor+=sec
     cc=WORK/"video_concat.txt"; cc.write_text("".join(f"file '{p.as_posix()}'\n" for p in clips),encoding="utf-8")
@@ -158,7 +184,7 @@ def main():
     # Kompresor sidechain ścisza muzykę w czasie wypowiedzi lektora.
     run(["ffmpeg","-y","-i",str(raw),"-i",str(music),"-filter_complex","[1:a][0:a]sidechaincompress=threshold=0.025:ratio=8:attack=25:release=650[duck];[0:a][duck]amix=inputs=2:duration=first:dropout_transition=2,alimiter=limit=0.95[a]","-map","0:v","-map","[a]","-c:v","copy","-c:a","aac","-b:a","256k","-movflags","+faststart",str(mixed)])
     srt=OUT/"KapiKluska_Napisy_PL.srt"; srt.write_text("\n".join(cues),encoding="utf-8")
-    run(["ffmpeg","-y","-i",str(mixed),"-vf",f"subtitles={srt.as_posix()}:force_style='FontName=DejaVu Sans,FontSize=22,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101B28,BorderStyle=1,Outline=2,Shadow=1,Alignment=2,MarginV=48'","-c:v","libx264","-preset","slow","-crf","17","-c:a","copy","-movflags","+faststart",str(final)])
+    run(["ffmpeg","-y","-i",str(mixed),"-vf",f"subtitles={srt.as_posix()}:force_style='FontName=DejaVu Sans,FontSize=24,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101B28,BorderStyle=1,Outline=3,Shadow=1,Alignment=2,MarginV=54'","-c:v","libx264","-preset","slow","-crf","16","-profile:v","high","-pix_fmt","yuv420p","-c:a","copy","-movflags","+faststart",str(final)])
     print(f"Rendered: {final} ({final.stat().st_size} bytes)")
-    print(f"Duration: {duration(final):.1f}s; scenes: {len(SCENES)}; subtitle cues: {len(cues)}; voice: Piper pl_PL-bass-high")
+    print(f"Duration: {duration(final):.1f}s; scenes: {len(SCENES)}; subtitle cues: {len(cues)}; voice: {voice_engine}")
 if __name__=="__main__": main()
