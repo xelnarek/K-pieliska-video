@@ -4,7 +4,7 @@ from pathlib import Path
 import subprocess, textwrap, shutil
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
-W,H=1920,1080
+W,H=1920,1080\nTOTAL_CHAPTERS=14
 ROOT=Path(__file__).resolve().parent
 WORK,OUT=ROOT/"build",ROOT/"dist"
 MODEL=ROOT/"models/pl_PL-bass-high.onnx"
@@ -42,7 +42,7 @@ def base(i,title,kicker):
     im=Image.alpha_composite(im.convert("RGBA"),glow.filter(ImageFilter.GaussianBlur(125)))
     d=ImageDraw.Draw(im,"RGBA"); rr(d,(92,82,102,988),(*CYAN,240),r=5)
     label(d,(142,82),"KAPIKLUSKA",27,WHITE,True); label(d,(142,125),"SYSTEM OBSŁUGI PRZESYŁEK",16,MUTED,True)
-    label(d,(142,210),f"{i:02d} / 11",18,CYAN,True)
+    label(d,(142,210),f"{i:02d} / {TOTAL_CHAPTERS:02d}",18,CYAN,True)
     y=270
     for line in textwrap.wrap(title,width=27)[:2]: label(d,(142,y),line,64,WHITE,True); y+=80
     label(d,(145,445),kicker.upper(),19,CYAN,True)
@@ -116,7 +116,7 @@ def value(d):
 def end(d):
     rr(d,(1080,330,1530,780),(10,36,53,255),(47,188,198,255),50,4); d.arc((1160,410,1450,700),25,325,fill=(*CYAN,255),width=22); d.arc((1215,465,1395,645),205,145,fill=(241,247,250,255),width=14)
     label(d,(900,810),"JEDEN SYSTEM. WIELE KANAŁÓW DANYCH.",24,CYAN,True)
-DRAW={"warehouse":warehouse,"platform":platform,"inputs":inputs,"validation":validation,"sectors":sectors,"tracking":tracking,"sync":sync,"dashboard":dashboard,"flow":flow,"value":value,"end":end}
+\ndef charts(d):\n    label(d,(875,345),"PRZEPŁYW OPERACYJNY",22,CYAN,True)\n    stages=[("IMPORT",0.86),("WALIDACJA",0.72),("ROUTING",0.57),("HISTORIA",0.42)]\n    for i,(name,ratio) in enumerate(stages):\n        y=410+i*105; rr(d,(900,y,1700,y+65),(13,42,59,255),(39,126,150,190),16,2)\n        rr(d,(920,y+12,920+int(730*ratio),y+53),(22,116,132,255),(45,190,197,200),10,1)\n        label(d,(940,y+18),name,19,WHITE,True)\n    label(d,(930,860),"SCHEMAT PRZEPŁYWU • BEZ DANYCH WYNIKOWYCH",16,MUTED,True)\ndef metrics(d):\n    cards=[("CZAS","obsługi"),("BŁĘDY","i korekty"),("DUPLIKATY","wykryte"),("KOMPLETNOŚĆ","danych")]\n    for i,(a,b) in enumerate(cards):\n        x=880+(i%2)*410; y=390+(i//2)*210\n        rr(d,(x,y,x+350,y+155),(13,43,59,255),(44,151,170,210),22,3)\n        label(d,(x+35,y+25),a,28,CYAN,True); label(d,(x+35,y+88),b,21,WHITE)\n        d.line((x+35,y+130,x+305,y+130),fill=(43,128,146,255),width=4)\n    label(d,(900,830),"KPI DO POMIARU W PILOTAŻU",18,MUTED,True)\n\nDRAW={"charts":charts,"metrics":metrics,"warehouse":warehouse,"platform":platform,"inputs":inputs,"validation":validation,"sectors":sectors,"tracking":tracking,"sync":sync,"dashboard":dashboard,"flow":flow,"value":value,"charts":charts,"metrics":metrics,"end":end}
 def synthesize_voice(text, wav_path):
     """Prefer natural Polish neural speech; retain Piper as a reliable fallback."""
     edge = shutil.which("edge-tts")
@@ -169,7 +169,7 @@ def main():
             f"x='(iw-iw/zoom)*{pan_x}':y='(ih-ih/zoom)*{pan_y}':d=1:s=1920x1080:fps=30,"
             f"eq=contrast=1.045:saturation=1.06:brightness=-0.006,"
             f"vignette=PI/5,fade=t=in:st=0:d=0.45,fade=t=out:st={max(0,sec-0.5):.3f}:d=0.45,format=yuv420p")
-        run(["ffmpeg","-y","-loop","1","-i",str(slide),"-i",str(voice),"-t",f"{sec:.3f}","-vf",vf,"-r","30","-c:v","libx264","-preset","slow","-crf","17","-af","highpass=f=75,lowpass=f=11500,equalizer=f=180:t=q:w=1:g=1.2,equalizer=f=2800:t=q:w=1:g=1.0,acompressor=threshold=-20dB:ratio=2.2:attack=15:release=180,loudnorm=I=-16:TP=-1.5:LRA=9","-c:a","aac","-b:a","192k","-shortest",str(seg)])
+        run(["ffmpeg","-y","-loop","1","-i",str(slide),"-i",str(voice),"-t",f"{sec:.3f}","-vf",vf,"-r","30","-c:v","libx264","-preset","slow","-crf","17","-af","highpass=f=65,lowpass=f=13500,equalizer=f=140:t=q:w=1:g=-1.0,equalizer=f=320:t=q:w=1:g=0.8,equalizer=f=2400:t=q:w=1:g=1.4,equalizer=f=4800:t=q:w=1:g=0.7,acompressor=threshold=-22dB:ratio=2.5:attack=12:release=220:makeup=2,loudnorm=I=-16:TP=-1.5:LRA=8","-c:a","aac","-b:a","192k","-shortest",str(seg)])
         clips.append(seg); cursor+=sec
     cc=WORK/"video_concat.txt"; cc.write_text("".join(f"file '{p.as_posix()}'\n" for p in clips),encoding="utf-8")
     raw=WORK/"film_bez_napisow.mp4"; final=OUT/"KapiKluska_Prezentacja.mp4"
