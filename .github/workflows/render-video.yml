@@ -16,30 +16,40 @@ permissions:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
       - name: Install rendering tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg espeak-ng fonts-dejavu-core
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-
+      - name: Download Polish high-quality male voice
+        run: |
+          mkdir -p models
+          curl -fL --retry 3 "https://huggingface.co/rhasspy/piper-voices/resolve/main/pl/pl_PL/bass/high/pl_PL-bass-high.onnx" -o models/pl_PL-bass-high.onnx
+          curl -fL --retry 3 "https://huggingface.co/rhasspy/piper-voices/resolve/main/pl/pl_PL/bass/high/pl_PL-bass-high.onnx.json" -o models/pl_PL-bass-high.onnx.json
+          echo "427c7c0975ee21cea29db0f58f827883  models/pl_PL-bass-high.onnx" | md5sum -c -
+      - name: Verify Piper and model
+        run: |
+          piper --help
+          test -s models/pl_PL-bass-high.onnx
+          test -s models/pl_PL-bass-high.onnx.json
       - name: Render Full HD film
         run: python render_video.py
-
       - name: Publish MP4 and subtitles
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: video-${{ github.run_number }}
-          name: KapiKluska — film prezentacyjny ${{ github.run_number }}
+          tag_name: video-\${{ github.run_number }}
+          name: KapiKluska — film prezentacyjny \${{ github.run_number }}
           body: |
-            Automatycznie wyrenderowany film prezentacyjny KapiKluska.
-            Format: MP4, 1920×1080, H.264 + AAC.
-            Lektor: synteza mowy eSpeak NG (język polski).
+            Nowa wersja filmu prezentacyjnego KapiKluska.
+            Full HD 1920×1080, H.264 + AAC.
+            Polski męski głos syntetyczny Piper pl_PL-bass-high (model high).
+            Napisy synchronizowane z osobno wygenerowanymi zdaniami i wypalone w obrazie; plik SRT również do pobrania.
+            Wizualizacje są autorskimi infografikami, a nie zrzutami ekranu aplikacji.
           files: |
             dist/KapiKluska_Prezentacja.mp4
             dist/KapiKluska_Napisy_PL.srt
