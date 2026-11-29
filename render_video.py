@@ -13,11 +13,11 @@ WORK.mkdir(exist_ok=True); OUT.mkdir(exist_ok=True)
 SCENES=[
 ("Problem","Każda przesyłka ma swoją drogę. I każdy błąd na tej drodze kosztuje czas.\nRęczne przepisywanie numerów, szukanie informacji i poprawianie pomyłek spowalniają pracę magazynu.","Mniej chaosu. Więcej kontroli.","warehouse"),
 ("Jedno środowisko pracy","KapiKluska porządkuje obsługę przesyłek w jednym środowisku.\nŁączy aplikację mobilną z panelem administracyjnym dostępnym przez przeglądarkę.","Aplikacja mobilna + panel administracyjny","platform"),
-("Dane z wielu źródeł","Dane można wprowadzać skanerem kodów kreskowych, ze zdjęć, z plików z danymi tabelarycznymi oraz z poczty elektronicznej.\nZamiast przepisywać informacje ręcznie, operator może zebrać je w jednym miejscu.","Skanowanie • zdjęcia • pliki • poczta","inputs"),
+("Dane z wielu źródeł","Dane można wprowadzać skanerem kodów kreskowych, ze zdjęć, z plików z danymi tabelarycznymi oraz z poczty elektronicznej.\nZamiast przepisywać informacje ręcznie, operator może zebrać je w jednym miejscu.","Skanowanie • zdjęcia • import • poczta","inputs"),
 ("Kontrola danych","System odczytuje numery przesyłek i sprawdza ich poprawność.\nWykrywa również powtarzające się wpisy, aby ograniczyć ryzyko duplikatów i niepotrzebnych korekt.","Odczyt → sprawdzenie → wykrywanie duplikatów","validation"),
 ("Praca operatora","Operator przypisuje przesyłki do sektorów, aktualizuje ich statusy i może wrócić do historii operacji.\nObsługa obejmuje zarówno pojedyncze wpisy, jak i większe partie danych.","Sektory • statusy • historia","sectors"),
-("Śledzenie i raporty","KapiKluska udostępnia funkcje śledzenia przesyłek oraz wymiany danych.\nInformacje można importować, eksportować i wykorzystywać w raportowaniu.","Tracking • import • eksport • raporty","tracking"),
-("Praca lokalna i online","Połączenie pracy lokalnej z komunikacją przez internet pomaga utrzymać porządek w danych.\nZakres dostępności poszczególnych funkcji zależy od połączenia i konfiguracji systemu.","Dane lokalne + synchronizacja online","sync"),
+("Śledzenie i raporty","KapiKluska udostępnia funkcje śledzenia przesyłek oraz wymiany danych.\nInformacje można importować, eksportować i wykorzystywać w raportowaniu.","Statusy • import • eksport • raporty","tracking"),
+("Praca lokalna i online","Połączenie pracy lokalnej z komunikacją przez internet pomaga utrzymać porządek w danych.\nZakres dostępności poszczególnych funkcji zależy od połączenia i konfiguracji systemu.","Dane lokalne + synchronizacja","sync"),
 ("Widok administracyjny","Panel administracyjny daje centralny podgląd danych i operacji.\nWspólne środowisko może obsługiwać pracę wielu użytkowników, z synchronizacją informacji.","Jeden widok operacji","dashboard"),
 ("Spójny przepływ","Najważniejsza jest integracja czynności, które często są rozdzielone między różne narzędzia.\nMniej przełączania się między źródłami oznacza prostszy przepływ informacji.","Od przyjęcia danych do kontroli operacji","flow"),
 ("Wartość operacyjna","KapiKluska ma pomagać ograniczać ręczne przepisywanie, szybciej wychwytywać niezgodności i porządkować obsługę przesyłek.\nTo narzędzie wspierające codzienną pracę zespołu magazynowego.","Czytelniejsze dane. Sprawniejszy proces.","value"),
@@ -73,7 +73,7 @@ def platform(d):
 def inputs(d):
     for i,(name,sym) in enumerate([("KOD KRESKOWY","▥"),("ZDJĘCIE","▧"),("PLIK CSV","CSV"),("E-MAIL","✉")]):
         x=870+(i%2)*390; y=365+(i//2)*220; rr(d,(x,y,x+340,y+165),(13,38,56,255),(45,146,166,210),22,2)
-        label(d,(x+30,y+22),sym,42,CYAN,True); label(d,(x+30,y+105),name,21,WHITE,True)
+        label(d,(x+30,y+22),sym,42,CYAN,True); label(d,(x+30,y+105),("IMPORT PLIKÓW" if name=="PLIK CSV" else name),21,WHITE,True)
     rr(d,(1050,805,1540,860),(8,53,68,255),(45,190,197,220),18,2); label(d,(1135,819),"JEDNA BAZA DANYCH",21,CYAN,True)
 def validation(d):
     for i,(num,status,ok) in enumerate([("PL123456789","POPRAWNY",1),("PL987654321","POPRAWNY",1),("PL123456789","DUPLIKAT",0),("PL555123456","SPRAWDŹ",0)]):
@@ -97,7 +97,7 @@ def sync(d):
         rr(d,(x,430,x+295,680),(13,42,58,255),(44,150,170,220),24,3); label(d,(x+60,475),a,20,WHITE,True); label(d,(x+60,535),b,18,CYAN,True)
     d.line((1200,520,1430,520),fill=(*CYAN,255),width=8); d.polygon([(1410,500),(1445,520),(1410,540)],fill=(*CYAN,255))
     d.line((1440,590,1210,590),fill=(94,164,183,255),width=5); d.polygon([(1230,572),(1195,590),(1230,608)],fill=(94,164,183,255))
-    label(d,(1210,455),"HTTPS",18,MUTED,True); label(d,(1195,720),"DOSTĘPNOŚĆ ZALEŻY OD ŁĄCZNOŚCI",15,MUTED)
+    label(d,(1210,455),"POŁĄCZENIE",18,MUTED,True); label(d,(1195,720),"DOSTĘPNOŚĆ ZALEŻY OD ŁĄCZNOŚCI",15,MUTED)
 def dashboard(d):
     rr(d,(860,330,1740,815),(11,28,44,255),(51,143,164,220),22,3); label(d,(910,370),"PODGLĄD OPERACJI",23,WHITE,True)
     for i,h in enumerate([130,205,160,270,225,320,285]):
@@ -129,7 +129,7 @@ def main():
         sentences=[s.strip() for s in narration.split("\n") if s.strip()]; audios=[]; local=0.0
         for j,s in enumerate(sentences,1):
             wav=WORK/f"voice_{i:02d}_{j:02d}.wav"
-            cmd=["piper","--model",str(MODEL),"--config",str(CONFIG),"--output_file",str(wav),"--length_scale","1.04","--noise_scale","0.58","--noise_w","0.78"]
+            cmd=["piper","--model",str(MODEL),"--config",str(CONFIG),"--output_file",str(wav),"--length_scale","1.04","--noise_scale","0.58","--noise_w","0.72"]
             subprocess.run(cmd,input=s+"\n",text=True,check=True,stdout=subprocess.DEVNULL)
             dur=duration(wav); audios.append(wav)
             cues.append(f"{len(cues)+1}\n{stamp(cursor+local)} --> {stamp(cursor+local+dur)}\n"+"\n".join(textwrap.wrap(s,width=66))+"\n")
@@ -140,8 +140,8 @@ def main():
                 audios.append(silence); local+=0.38
         ac=WORK/f"audio_{i:02d}.txt"; ac.write_text("".join(f"file '{a.as_posix()}'\n" for a in audios),encoding="utf-8")
         voice=WORK/f"scene_voice_{i:02d}.wav"; run(["ffmpeg","-y","-f","concat","-safe","0","-i",str(ac),"-c:a","pcm_s16le",str(voice)])
-        sec=duration(voice)+0.85; seg=WORK/f"segment_{i:02d}.mp4"
-        vf=("scale=2048:1152,zoompan=z='min(zoom+0.00010,1.035)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=1920x1080:fps=30,"
+        sec=duration(voice)+1.10; seg=WORK/f"segment_{i:02d}.mp4"
+        vf=("scale=2048:1152,zoompan=z='min(zoom+0.00016,1.065)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=1920x1080:fps=30,"
             f"fade=t=in:st=0:d=0.35,fade=t=out:st={max(0,sec-0.4):.3f}:d=0.35,format=yuv420p")
         run(["ffmpeg","-y","-loop","1","-i",str(slide),"-i",str(voice),"-t",f"{sec:.3f}","-vf",vf,"-r","30","-c:v","libx264","-preset","medium","-crf","18","-c:a","aac","-b:a","192k","-shortest",str(seg)])
         clips.append(seg); cursor+=sec
