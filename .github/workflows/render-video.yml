@@ -26,7 +26,9 @@ jobs:
           sudo apt-get install -y ffmpeg fonts-dejavu-core
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-      - name: Download Polish high-quality male voice
+      - name: Install natural Polish neural TTS
+        run: pip install edge-tts
+      - name: Download Polish high-quality male fallback voice
         run: |
           mkdir -p models
           curl -fL --retry 3 "https://huggingface.co/rhasspy/piper-voices/resolve/main/pl/pl_PL/bass/high/pl_PL-bass-high.onnx" -o models/pl_PL-bass-high.onnx
@@ -44,12 +46,13 @@ jobs:
       - name: Publish MP4 and subtitles
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: video-${{ github.run_number }}
-          name: KapiKluska — film prezentacyjny ${{ github.run_number }}
+          tag_name: video-${{ github.run_id }}
+          name: KapiKluska — film prezentacyjny ${{ github.run_id }}
+          draft: false
           body: |
             Nowa wersja filmu prezentacyjnego KapiKluska.
             Full HD 1920×1080, H.264 + AAC.
-            Polski męski głos syntetyczny Piper pl_PL-bass-high (model high).
+            Polski męski głos neuralny Microsoft pl-PL-MarekNeural; automatyczny fallback Piper pl_PL-bass-high.
             Napisy synchronizowane z osobno wygenerowanymi zdaniami i wypalone w obrazie; plik SRT również do pobrania.
             Wizualizacje są autorskimi infografikami, a nie zrzutami ekranu aplikacji.
           files: |
