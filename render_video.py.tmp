@@ -1,0 +1,8 @@
+#!/usr/bin/env python3
+"""KapiKluska product film: Polish Piper TTS, bespoke logistics visuals, synced captions."""
+from pathlib import Path
+import subprocess, textwrap, shutil
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
+
+W,H=1920,1080
+TOTAL_CHAPTERS=14
