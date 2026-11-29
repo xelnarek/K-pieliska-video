@@ -44,8 +44,8 @@ jobs:
       - name: Publish MP4 and subtitles
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: video-\${{ github.run_number }}
-          name: KapiKluska — film prezentacyjny \${{ github.run_number }}
+          tag_name: video-${{ github.run_number }}
+          name: KapiKluska — film prezentacyjny ${{ github.run_number }}
           body: |
             Nowa wersja filmu prezentacyjnego KapiKluska.
             Full HD 1920×1080, H.264 + AAC.
