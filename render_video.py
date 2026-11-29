@@ -148,8 +148,17 @@ def main():
     cc=WORK/"video_concat.txt"; cc.write_text("".join(f"file '{p.as_posix()}'\n" for p in clips),encoding="utf-8")
     raw=WORK/"film_bez_napisow.mp4"; final=OUT/"KapiKluska_Prezentacja.mp4"
     run(["ffmpeg","-y","-f","concat","-safe","0","-i",str(cc),"-c","copy","-movflags","+faststart",str(raw)])
+    # Autorska, dyskretna ścieżka ambientowa zbudowana proceduralnie w FFmpeg.
+    music=WORK/"score.wav"; mixed=WORK/"film_z_muzyka.mp4"
+    score_filter=("[0:a]volume=0.025,lowpass=f=900,afade=t=in:st=0:d=3,afade=t=out:st="+f"{max(0,cursor-5):.2f}"+":d=5[a0];"
+                  "[1:a]volume=0.014,lowpass=f=260,afade=t=in:st=0:d=4,afade=t=out:st="+f"{max(0,cursor-5):.2f}"+":d=5[a1];"
+                  "[2:a]volume=0.006,lowpass=f=1600,afade=t=in:st=0:d=5,afade=t=out:st="+f"{max(0,cursor-5):.2f}"+":d=5[a2];"
+                  "[a0][a1][a2]amix=inputs=3:normalize=0,alimiter=limit=0.8[out]")
+    run(["ffmpeg","-y","-f","lavfi","-i",f"sine=frequency=110:sample_rate=48000:duration={cursor:.2f}","-f","lavfi","-i",f"sine=frequency=164.81:sample_rate=48000:duration={cursor:.2f}","-f","lavfi","-i",f"anoisesrc=color=pink:amplitude=0.04:sample_rate=48000:duration={cursor:.2f}","-filter_complex",score_filter,"-map","[out]","-c:a","pcm_s16le",str(music)])
+    # Kompresor sidechain ścisza muzykę w czasie wypowiedzi lektora.
+    run(["ffmpeg","-y","-i",str(raw),"-i",str(music),"-filter_complex","[1:a][0:a]sidechaincompress=threshold=0.025:ratio=8:attack=25:release=650[duck];[0:a][duck]amix=inputs=2:duration=first:dropout_transition=2,alimiter=limit=0.95[a]","-map","0:v","-map","[a]","-c:v","copy","-c:a","aac","-b:a","256k","-movflags","+faststart",str(mixed)])
     srt=OUT/"KapiKluska_Napisy_PL.srt"; srt.write_text("\n".join(cues),encoding="utf-8")
-    run(["ffmpeg","-y","-i",str(raw),"-vf",f"subtitles={srt.as_posix()}:force_style='FontName=DejaVu Sans,FontSize=22,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101B28,BorderStyle=1,Outline=2,Shadow=1,Alignment=2,MarginV=48'","-c:v","libx264","-preset","slow","-crf","17","-c:a","copy","-movflags","+faststart",str(final)])
+    run(["ffmpeg","-y","-i",str(mixed),"-vf",f"subtitles={srt.as_posix()}:force_style='FontName=DejaVu Sans,FontSize=22,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101B28,BorderStyle=1,Outline=2,Shadow=1,Alignment=2,MarginV=48'","-c:v","libx264","-preset","slow","-crf","17","-c:a","copy","-movflags","+faststart",str(final)])
     print(f"Rendered: {final} ({final.stat().st_size} bytes)")
     print(f"Duration: {duration(final):.1f}s; scenes: {len(SCENES)}; subtitle cues: {len(cues)}; voice: Piper pl_PL-bass-high")
 if __name__=="__main__": main()
