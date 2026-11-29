@@ -4,7 +4,8 @@ from pathlib import Path
 import subprocess, textwrap, shutil
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
-W,H=1920,1080\nTOTAL_CHAPTERS=14
+W,H=1920,1080
+TOTAL_CHAPTERS=14
 ROOT=Path(__file__).resolve().parent
 WORK,OUT=ROOT/"build",ROOT/"dist"
 MODEL=ROOT/"models/pl_PL-bass-high.onnx"
@@ -21,7 +22,10 @@ SCENES=[
 ("Widok administracyjny","Panel administracyjny daje centralny podgląd danych i operacji.\nWspólne środowisko może obsługiwać pracę wielu użytkowników, z synchronizacją informacji.","Jeden widok operacji","dashboard"),
 ("Spójny przepływ","Najważniejsza jest integracja czynności, które często są rozdzielone między różne narzędzia.\nMniej przełączania się między źródłami oznacza prostszy przepływ informacji.","Od przyjęcia danych do kontroli operacji","flow"),
 ("Wartość operacyjna","KapiKluska ma pomagać ograniczać ręczne przepisywanie, szybciej wychwytywać niezgodności i porządkować obsługę przesyłek.\nTo narzędzie wspierające codzienną pracę zespołu magazynowego.","Czytelniejsze dane. Sprawniejszy proces.","value"),
-("Automatyzacja kontroli","Weryfikacja danych i wykrywanie powtórzeń pomagają ograniczać niepotrzebne kroki operatora.","Kontrola jakości danych w jednym przepływie","validation"),\n("Przejrzystość procesu","Zestawienie statusów, sektorów i historii operacji ułatwia obserwację przebiegu pracy.","Widoczność procesu zamiast rozproszonych informacji","dashboard"),\n("Pilotaż i pomiar","Wartość wdrożenia należy mierzyć w pilotażu: czas obsługi, odsetek korekt, liczbę duplikatów i kompletność danych.","Mierzymy. Weryfikujemy. Dopiero potem skalujemy.","metrics"),\n("Finał","KapiKluska. Jeden system do porządkowania wielu kanałów danych.\nWiększa przejrzystość obsługi przesyłek. Większa kontrola nad operacjami.","KapiKluska — logistyka pod kontrolą","end")]
+("Automatyzacja kontroli","Weryfikacja danych i wykrywanie powtórzeń pomagają ograniczać niepotrzebne kroki operatora.","Kontrola jakości danych w jednym przepływie","validation"),
+("Przejrzystość procesu","Zestawienie statusów, sektorów i historii operacji ułatwia obserwację przebiegu pracy.","Widoczność procesu zamiast rozproszonych informacji","dashboard"),
+("Pilotaż i pomiar","Wartość wdrożenia należy mierzyć w pilotażu: czas obsługi, odsetek korekt, liczbę duplikatów i kompletność danych.","Mierzymy. Weryfikujemy. Dopiero potem skalujemy.","metrics"),
+("Finał","KapiKluska. Jeden system do porządkowania wielu kanałów danych.\nWiększa przejrzystość obsługi przesyłek. Większa kontrola nad operacjami.","KapiKluska — logistyka pod kontrolą","end")]
 BG=(7,15,29); CYAN=(41,211,218); WHITE=(241,247,250); MUTED=(147,174,190)
 def run(cmd,input_text=None):
     subprocess.run(cmd,check=True,input=input_text,text=input_text is not None,stdout=subprocess.DEVNULL if input_text is None else None)
@@ -116,7 +120,25 @@ def value(d):
 def end(d):
     rr(d,(1080,330,1530,780),(10,36,53,255),(47,188,198,255),50,4); d.arc((1160,410,1450,700),25,325,fill=(*CYAN,255),width=22); d.arc((1215,465,1395,645),205,145,fill=(241,247,250,255),width=14)
     label(d,(900,810),"JEDEN SYSTEM. WIELE KANAŁÓW DANYCH.",24,CYAN,True)
-\ndef charts(d):\n    label(d,(875,345),"PRZEPŁYW OPERACYJNY",22,CYAN,True)\n    stages=[("IMPORT",0.86),("WALIDACJA",0.72),("ROUTING",0.57),("HISTORIA",0.42)]\n    for i,(name,ratio) in enumerate(stages):\n        y=410+i*105; rr(d,(900,y,1700,y+65),(13,42,59,255),(39,126,150,190),16,2)\n        rr(d,(920,y+12,920+int(730*ratio),y+53),(22,116,132,255),(45,190,197,200),10,1)\n        label(d,(940,y+18),name,19,WHITE,True)\n    label(d,(930,860),"SCHEMAT PRZEPŁYWU • BEZ DANYCH WYNIKOWYCH",16,MUTED,True)\ndef metrics(d):\n    cards=[("CZAS","obsługi"),("BŁĘDY","i korekty"),("DUPLIKATY","wykryte"),("KOMPLETNOŚĆ","danych")]\n    for i,(a,b) in enumerate(cards):\n        x=880+(i%2)*410; y=390+(i//2)*210\n        rr(d,(x,y,x+350,y+155),(13,43,59,255),(44,151,170,210),22,3)\n        label(d,(x+35,y+25),a,28,CYAN,True); label(d,(x+35,y+88),b,21,WHITE)\n        d.line((x+35,y+130,x+305,y+130),fill=(43,128,146,255),width=4)\n    label(d,(900,830),"KPI DO POMIARU W PILOTAŻU",18,MUTED,True)\n\nDRAW={"charts":charts,"metrics":metrics,"warehouse":warehouse,"platform":platform,"inputs":inputs,"validation":validation,"sectors":sectors,"tracking":tracking,"sync":sync,"dashboard":dashboard,"flow":flow,"value":value,"charts":charts,"metrics":metrics,"end":end}
+
+def charts(d):
+    label(d,(875,345),"PRZEPŁYW OPERACYJNY",22,CYAN,True)
+    stages=[("IMPORT",0.86),("WALIDACJA",0.72),("ROUTING",0.57),("HISTORIA",0.42)]
+    for i,(name,ratio) in enumerate(stages):
+        y=410+i*105; rr(d,(900,y,1700,y+65),(13,42,59,255),(39,126,150,190),16,2)
+        rr(d,(920,y+12,920+int(730*ratio),y+53),(22,116,132,255),(45,190,197,200),10,1)
+        label(d,(940,y+18),name,19,WHITE,True)
+    label(d,(930,860),"SCHEMAT PRZEPŁYWU • BEZ DANYCH WYNIKOWYCH",16,MUTED,True)
+def metrics(d):
+    cards=[("CZAS","obsługi"),("BŁĘDY","i korekty"),("DUPLIKATY","wykryte"),("KOMPLETNOŚĆ","danych")]
+    for i,(a,b) in enumerate(cards):
+        x=880+(i%2)*410; y=390+(i//2)*210
+        rr(d,(x,y,x+350,y+155),(13,43,59,255),(44,151,170,210),22,3)
+        label(d,(x+35,y+25),a,28,CYAN,True); label(d,(x+35,y+88),b,21,WHITE)
+        d.line((x+35,y+130,x+305,y+130),fill=(43,128,146,255),width=4)
+    label(d,(900,830),"KPI DO POMIARU W PILOTAŻU",18,MUTED,True)
+
+DRAW={"warehouse":warehouse,"platform":platform,"inputs":inputs,"validation":validation,"sectors":sectors,"tracking":tracking,"sync":sync,"dashboard":dashboard,"flow":flow,"value":value,"charts":charts,"metrics":metrics,"end":end}
 def synthesize_voice(text, wav_path):
     """Prefer natural Polish neural speech; retain Piper as a reliable fallback."""
     edge = shutil.which("edge-tts")
