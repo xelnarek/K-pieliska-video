@@ -37,6 +37,8 @@ jobs:
           piper --help
           test -s models/pl_PL-bass-high.onnx
           test -s models/pl_PL-bass-high.onnx.json
+      - name: Validate Python generator
+        run: python -m py_compile render_video.py
       - name: Render Full HD film
         run: python render_video.py
       - name: Publish MP4 and subtitles
