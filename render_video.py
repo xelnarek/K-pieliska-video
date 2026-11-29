@@ -136,20 +136,20 @@ def main():
             local+=dur
             if j<len(sentences):
                 silence=WORK/f"silence_{i:02d}_{j:02d}.wav"
-                run(["ffmpeg","-y","-f","lavfi","-i","anullsrc=r=22050:cl=mono","-t","0.38","-c:a","pcm_s16le",str(silence)])
+                run(["ffmpeg","-y","-f","lavfi","-i","anullsrc=r=22050:cl=mono","-t","0.58","-c:a","pcm_s16le",str(silence)])
                 audios.append(silence); local+=0.38
         ac=WORK/f"audio_{i:02d}.txt"; ac.write_text("".join(f"file '{a.as_posix()}'\n" for a in audios),encoding="utf-8")
         voice=WORK/f"scene_voice_{i:02d}.wav"; run(["ffmpeg","-y","-f","concat","-safe","0","-i",str(ac),"-c:a","pcm_s16le",str(voice)])
         sec=duration(voice)+1.10; seg=WORK/f"segment_{i:02d}.mp4"
         vf=("scale=2048:1152,zoompan=z='min(zoom+0.00016,1.065)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=1920x1080:fps=30,"
             f"fade=t=in:st=0:d=0.35,fade=t=out:st={max(0,sec-0.4):.3f}:d=0.35,format=yuv420p")
-        run(["ffmpeg","-y","-loop","1","-i",str(slide),"-i",str(voice),"-t",f"{sec:.3f}","-vf",vf,"-r","30","-c:v","libx264","-preset","medium","-crf","18","-c:a","aac","-b:a","192k","-shortest",str(seg)])
+        run(["ffmpeg","-y","-loop","1","-i",str(slide),"-i",str(voice),"-t",f"{sec:.3f}","-vf",vf,"-r","30","-c:v","libx264","-preset","slow","-crf","17","-af","highpass=f=75,lowpass=f=11500,equalizer=f=180:t=q:w=1:g=1.2,equalizer=f=2800:t=q:w=1:g=1.0,acompressor=threshold=-20dB:ratio=2.2:attack=15:release=180,loudnorm=I=-16:TP=-1.5:LRA=9","-c:a","aac","-b:a","192k","-shortest",str(seg)])
         clips.append(seg); cursor+=sec
     cc=WORK/"video_concat.txt"; cc.write_text("".join(f"file '{p.as_posix()}'\n" for p in clips),encoding="utf-8")
     raw=WORK/"film_bez_napisow.mp4"; final=OUT/"KapiKluska_Prezentacja.mp4"
     run(["ffmpeg","-y","-f","concat","-safe","0","-i",str(cc),"-c","copy","-movflags","+faststart",str(raw)])
     srt=OUT/"KapiKluska_Napisy_PL.srt"; srt.write_text("\n".join(cues),encoding="utf-8")
-    run(["ffmpeg","-y","-i",str(raw),"-vf",f"subtitles={srt.as_posix()}:force_style='FontName=DejaVu Sans,FontSize=22,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101B28,BorderStyle=1,Outline=2,Shadow=1,Alignment=2,MarginV=48'","-c:v","libx264","-preset","medium","-crf","18","-c:a","copy","-movflags","+faststart",str(final)])
+    run(["ffmpeg","-y","-i",str(raw),"-vf",f"subtitles={srt.as_posix()}:force_style='FontName=DejaVu Sans,FontSize=22,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101B28,BorderStyle=1,Outline=2,Shadow=1,Alignment=2,MarginV=48'","-c:v","libx264","-preset","slow","-crf","17","-c:a","copy","-movflags","+faststart",str(final)])
     print(f"Rendered: {final} ({final.stat().st_size} bytes)")
     print(f"Duration: {duration(final):.1f}s; scenes: {len(SCENES)}; subtitle cues: {len(cues)}; voice: Piper pl_PL-bass-high")
 if __name__=="__main__": main()
